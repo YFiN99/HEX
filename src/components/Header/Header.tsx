@@ -21,7 +21,7 @@ export default function Header() {
             <div className="headerLeft">
 
                 <img
-                    src="/mark.svg"
+                    src="/hex.svg"
                     className="headerLogo"
                     alt="HEX"
                 />
