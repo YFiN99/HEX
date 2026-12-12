@@ -10,6 +10,7 @@ import SettingsModal from "../SettingsModal/SettingsModal";
 import Toast from "../Toast/Toast";
 
 import { useSwap } from "../../hooks/useSwap";
+import { isLaunchId } from "../../service/launchpad";
 import { useWallet } from "../../context/WalletContext";
 import { CHAINS } from "../../config/chain";
 
@@ -65,8 +66,9 @@ export default function SwapCard() {
         lastChainKeyRef.current = chain.key;
 
         // Cek apakah payToken dan receiveToken ada di dalam daftar token chain saat ini
-        const isPayValid = chain.tokens.some(t => t.symbol === payToken);
-        const isReceiveValid = chain.tokens.some(t => t.symbol === receiveToken);
+        // Launchpad tokens use ids like "SYMBOL·abcd" and are not part of chain.tokens
+        const isPayValid = isLaunchId(payToken) || chain.tokens.some(t => t.symbol === payToken);
+        const isReceiveValid = isLaunchId(receiveToken) || chain.tokens.some(t => t.symbol === receiveToken);
 
         // Reset ke token default chain ini jika: chain baru saja berganti,
         // atau salah satu token tidak valid, atau kosong
@@ -148,13 +150,24 @@ export default function SwapCard() {
     //----------------------------------------------------
 
     function handleSelect(token: string) {
-        if (selectingPay) {
-            if (token === receiveToken) return;
-            setPayToken(token);
-        } else {
-            if (token === payToken) return;
-            setReceiveToken(token);
+        if (token === (selectingPay ? receiveToken : payToken)) return;
+
+        // Launchpad pools are native coin <-> token only: keep the other side valid.
+        const nativeSymbol = chain?.tokens.find(t => t.address === "native")?.symbol;
+        const otherSide = selectingPay ? receiveToken : payToken;
+        const setOther = selectingPay ? setReceiveToken : setPayToken;
+        const setThis = selectingPay ? setPayToken : setReceiveToken;
+
+        setThis(token);
+
+        if (nativeSymbol) {
+            if (isLaunchId(token) && otherSide !== nativeSymbol) {
+                setOther(nativeSymbol);
+            } else if (isLaunchId(otherSide) && token !== nativeSymbol) {
+                setOther(nativeSymbol);
+            }
         }
+
         setModalOpen(false);
     }
 

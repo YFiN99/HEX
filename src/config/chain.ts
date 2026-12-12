@@ -22,10 +22,73 @@ export interface Chain {
     nativeSymbol: string;
     multicall3?: string;
     sniperPair?: string;
+    /** Uniswap v4 launchpad (HexLauncher). Chains without this field have no Launch feature. */
+    launchpad?: {
+        poolManager: string;
+        launcher: string;
+        router: string;
+        hook: string;
+        /** Full contract addresses of launchpad tokens that HEX marks as Official. */
+        official?: string[];
+    };
     tokens: Token[];
 }
 
 export const CHAINS: Chain[] = [
+
+    // ============================================================
+    // LITVM TESTNET
+    // ============================================================
+
+    {
+        key: "litvm_testnet",
+        chainId: 4441,
+        chainName: "LitVM Testnet",
+        rpcUrl: "https://rpc.testnet.liteforge.zeeve.net/",
+        explorer: "https://explorer.testnet.liteforge.zeeve.net",
+        router: "0xE4C47e2Ca4b53F87e5E015D9C4745158a8A563B2",
+        factory: "0x6A2fF9D8B97774Ef73f9aa7859C5e147d4C34961",
+        feeSetter: "",
+        wrappedNative: "0xDaD1e2E48C08dC80F10db72DBeF2afbFdA1eB751",
+        nativeSymbol: "ETH",
+        multicall3: "0x05ECADF5D07f94e4533bEBa56d883f920cDC19e6",
+        sniperPair: "0xb503D7D61687a8C748BF253eC89Fd176a21B7538",
+        launchpad: {
+            poolManager: "0xF6262135674CF8692106233b03eC43FD199b2457",
+            launcher: "0xf3E2D2308108eE07Ba411484C25344C8b31dEF56",
+            router: "0xFbB9B1935eF7B5Fe730Be2Ff6d03662B8f10aCff",
+            hook: "0xc1F090bA5E678007E3Cb4bae76A5E8040C828080",
+            // Official HEX token (launched from the Launchpad).
+            official: ["0xBC52774cBDC6AEa0584CA1EA757c67f81605BB72"] // fill with the new HEX token address after launching it
+        },
+        tokens: [
+            {
+                symbol: "ETH",
+                name: "Native ETH",
+                address: "native",
+                decimals: 18
+            },
+            {
+                symbol: "BTC",
+                name: "Bitcoin",
+                address: "0x2Fe9344EB404DF67B8CF9d1a3ACaAA646d706304",
+                decimals: 18
+            },
+            {
+                symbol: "USDT",
+                name: "Tether USD",
+                address: "0x2B904ceb0bc91e3082553A71bDa99808e1F5535a",
+                decimals: 6
+            },
+            {
+                symbol: "HexWETH",
+                name: "Hex Wrapped Ether",
+                address: "0xDaD1e2E48C08dC80F10db72DBeF2afbFdA1eB751",
+                decimals: 18,
+                isWrappedNative: true
+            }
+        ]
+    },
 
     // ============================================================
     // BASE MAINNET (super)
@@ -321,58 +384,6 @@ export const CHAINS: Chain[] = [
                 symbol: "WX1",
                 name: "Wrapped X1",
                 address: "0x13a674e5A2eAf4E19854F1382Fe0da06B076d546",
-                decimals: 18,
-                isWrappedNative: true
-            }
-        ]
-    },
-
-    // ============================================================
-    // LITVM TESTNET
-    // ============================================================
-
-    {
-        key: "litvm_testnet",
-        chainId: 4441,
-        chainName: "LitVM Testnet",
-        rpcUrl: "https://liteforge.rpc.caldera.xyz/http",
-        explorer: "https://liteforge.explorer.caldera.xyz/",
-        router: "0xE4C47e2Ca4b53F87e5E015D9C4745158a8A563B2",
-        factory: "0x6A2fF9D8B97774Ef73f9aa7859C5e147d4C34961",
-        feeSetter: "",
-        wrappedNative: "0xDaD1e2E48C08dC80F10db72DBeF2afbFdA1eB751",
-        nativeSymbol: "ETH",
-        multicall3: "0x05ECADF5D07f94e4533bEBa56d883f920cDC19e6",
-        sniperPair: "0xb503D7D61687a8C748BF253eC89Fd176a21B7538",
-        tokens: [
-            {
-                symbol: "ETH",
-                name: "Native ETH",
-                address: "native",
-                decimals: 18
-            },
-            {
-                symbol: "BTC",
-                name: "Bitcoin",
-                address: "0x2Fe9344EB404DF67B8CF9d1a3ACaAA646d706304",
-                decimals: 18
-            },
-            {
-                symbol: "USDT",
-                name: "Tether USD",
-                address: "0x2B904ceb0bc91e3082553A71bDa99808e1F5535a",
-                decimals: 6
-            },
-            {
-                symbol: "HEX",
-                name: "HEX",
-                address: "0x5c1335cD9ad845CD13d3516aAE47D4Da574F4E57",
-                decimals: 18
-            },
-            {
-                symbol: "HexWETH",
-                name: "Hex Wrapped Ether",
-                address: "0xDaD1e2E48C08dC80F10db72DBeF2afbFdA1eB751",
                 decimals: 18,
                 isWrappedNative: true
             }

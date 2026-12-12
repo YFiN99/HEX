@@ -1,4 +1,5 @@
 import "./TokenInput.css";
+import { isLaunchId, tokenImage, tokenIsOfficial, tokenLabel } from "../../service/launchpad";
 import { useMemo } from "react";
 import { CHAINS } from "../../config/chain";
 import { useWallet } from "../../context/WalletContext";
@@ -66,14 +67,19 @@ export default function TokenInput({
                     className="selectToken"
                     onClick={onTokenClick}
                 >
-                    {currentToken?.logo && (
+                    {(currentToken?.logo || tokenImage(token)) && (
                         <img
                             className="tokenLogo"
-                            src={currentToken.logo}
-                            alt={token}
+                            src={currentToken?.logo || tokenImage(token)}
+                            alt={tokenLabel(token)}
                         />
                     )}
-                    {token}
+                    {tokenLabel(token)}
+                    {isLaunchId(token) && (
+                        <small style={{ marginLeft: 6, fontSize: 10, opacity: 0.75 }}>
+                            {tokenIsOfficial(token) ? "✓ Official" : "Launchpad"}
+                        </small>
+                    )}
                     ▼
                 </button>
 

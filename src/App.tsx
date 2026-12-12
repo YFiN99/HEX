@@ -11,6 +11,9 @@ import RemoveLiquidityPage from "./pages/RemoveLiquidityPage";
 import SettingsPage from "./pages/SettingsPage";
 import SmartPage from "./components/SmartPage/SmartPage";
 
+import LaunchPage from "./components/LaunchPage/LaunchPage";
+import ExplorePage from "./components/ExplorePage/ExplorePage";
+import TokenPage from "./components/TokenPage/TokenPage";
 import RoadmapPage from "./components/RoadmapPage/RoadmapPage";
 
 import {
@@ -61,6 +64,18 @@ function AppContent() {
 
             {page === "smart" && (
                 <SmartPage />
+            )}
+
+            {page === "token" && (
+                <TokenPage />
+            )}
+
+            {page === "explore" && (
+                <ExplorePage />
+            )}
+
+            {page === "launch" && (
+                <LaunchPage />
             )}
 
             {page === "roadmap" && (

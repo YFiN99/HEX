@@ -65,6 +65,34 @@ export default function Header() {
                     Pool
                 </button>
 
+                {/* EXPLORE */}
+                <button
+                    className={`menuButton ${
+                        page === "explore"
+                            ? "active"
+                            : ""
+                    }`}
+                    onClick={() =>
+                        navigate("explore")
+                    }
+                >
+                    Explore
+                </button>
+
+                {/* LAUNCHPAD */}
+                <button
+                    className={`menuButton ${
+                        page === "launch"
+                            ? "active"
+                            : ""
+                    }`}
+                    onClick={() =>
+                        navigate("launch")
+                    }
+                >
+                    Launchpad
+                </button>
+
                 {/* SMART */}
                 <button
                     className={`menuButton ${

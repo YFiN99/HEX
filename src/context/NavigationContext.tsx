@@ -15,7 +15,9 @@ export type Page =
     | "removeLiquidity"
     | "settings"
     | "smart"
-    | "chat"
+    | "launch"
+    | "explore"
+    | "token"
     | "roadmap"
     | "docs";
 

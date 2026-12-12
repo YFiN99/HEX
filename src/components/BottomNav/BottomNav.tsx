@@ -48,6 +48,30 @@ export default function BottomNav(){
 
                 className={
 
+                    page==="explore"
+
+                    ?
+
+                    "navItem active"
+
+                    :
+
+                    "navItem"
+
+                }
+
+                onClick={()=>navigate("explore")}
+
+            >
+
+                Explore
+
+            </button>
+
+            <button
+
+                className={
+
                     page==="pool"
 
                     ?
@@ -96,7 +120,7 @@ export default function BottomNav(){
 
                 className={
 
-                    page==="chat"
+                    page==="launch"
 
                     ?
 
@@ -108,11 +132,11 @@ export default function BottomNav(){
 
                 }
 
-                onClick={()=>navigate("chat")}
+                onClick={()=>navigate("launch")}
 
             >
 
-                Chat
+                Launch
 
             </button>
 

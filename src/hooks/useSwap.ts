@@ -1,8 +1,15 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { ethers } from "ethers";
 import { useWallet } from "../context/WalletContext";
+import { useNavigation } from "./useNavigation";
 import { CHAINS } from "../config/chain";
 import { computePairAddress } from "../utils/pairAddress";
+import {
+    useLaunchedTokens,
+    tokenLabel,
+    getV4Router,
+    type LaunchedToken
+} from "../service/launchpad";
 import {
     getRouter,
     swapExactETHForTokens,
@@ -37,6 +44,47 @@ export function useSwap() {
     const chain =
         CHAINS.find(c => c.chainId === chainId) ||
         CHAINS[0];
+
+    // =====================================================
+    // LAUNCHPAD TOKENS (Uniswap v4 direct pools)
+    // =====================================================
+    const launched = useLaunchedTokens(chain, signer?.provider);
+
+    // Opened from Explore: pre-select native coin -> the chosen launchpad token
+    const { data: navData } = useNavigation();
+
+    useEffect(() => {
+        const id = navData?.launchId;
+        if (!id || typeof id !== "string") return;
+        const native = chain.tokens.find(t => t.address === "native");
+        if (!native) return;
+        setPayToken(native.symbol);
+        setReceiveToken(id);
+    }, [navData]); // eslint-disable-line react-hooks/exhaustive-deps
+
+    type AnyToken = { symbol: string; address: string; decimals: number };
+
+    function findLaunched(id: string): LaunchedToken | undefined {
+        return launched.find(t => t.id === id);
+    }
+
+    function findToken(id: string): AnyToken | undefined {
+        return chain.tokens.find(t => t.symbol === id) || findLaunched(id);
+    }
+
+    // Launchpad pools are native coin <-> token only.
+    function v4Route(
+        inId: string,
+        outId: string
+    ): { token: LaunchedToken; buy: boolean } | null {
+        const a = findLaunched(inId);
+        const b = findLaunched(outId);
+        const inTok = chain.tokens.find(t => t.symbol === inId);
+        const outTok = chain.tokens.find(t => t.symbol === outId);
+        if (b && inTok && inTok.address === "native") return { token: b, buy: true };
+        if (a && outTok && outTok.address === "native") return { token: a, buy: false };
+        return null;
+    }
 
     // =====================================================
     // REQUEST GUARD
@@ -128,12 +176,13 @@ export function useSwap() {
             if (!signer?.provider || !chain) return;
 
             const tokenIn =
-                chain.tokens.find(t => t.symbol === payToken);
+                findToken(payToken);
 
             const tokenOut =
-                chain.tokens.find(t => t.symbol === receiveToken);
+                findToken(receiveToken);
 
             if (!tokenIn || !tokenOut) return;
+            if (findLaunched(payToken) || findLaunched(receiveToken)) return;
 
             try {
 
@@ -181,7 +230,7 @@ export function useSwap() {
             cancelled = true;
         };
 
-    }, [chain?.key, payToken, receiveToken, signer]);
+    }, [chain?.key, payToken, receiveToken, signer, launched]);
 
     // =====================================================
     // INSTANT LOCAL ESTIMATE
@@ -198,10 +247,10 @@ export function useSwap() {
         }
 
         const tokenIn =
-            chain.tokens.find(t => t.symbol === payToken);
+            findToken(payToken);
 
         const tokenOut =
-            chain.tokens.find(t => t.symbol === receiveToken);
+            findToken(receiveToken);
 
         if (!tokenIn || !tokenOut) return;
 
@@ -228,13 +277,13 @@ export function useSwap() {
                 localAmountOut(unitIn, reserveIn, reserveOut);
 
             setPrice(
-                `1 ${payToken} = ${Number(ethers.formatUnits(unitOut, tokenOut.decimals)).toFixed(4)} ${receiveToken}`
+                `1 ${tokenLabel(payToken)} = ${Number(ethers.formatUnits(unitOut, tokenOut.decimals)).toFixed(4)} ${tokenLabel(receiveToken)}`
             );
 
             const minRecv =
                 (Number(ethers.formatUnits(estimatedOut, tokenOut.decimals)) * 0.995).toFixed(6);
 
-            setMinimumReceived(`${minRecv} ${receiveToken}`);
+            setMinimumReceived(`${minRecv} ${tokenLabel(receiveToken)}`);
             setPriceImpact("< 0.01%");
 
         } catch {
@@ -270,14 +319,10 @@ export function useSwap() {
                 if (!provider) return;
 
                 const tokenIn =
-                    chain.tokens.find(
-                        t => t.symbol === payToken
-                    );
+                    findToken(payToken);
 
                 const tokenOut =
-                    chain.tokens.find(
-                        t => t.symbol === receiveToken
-                    );
+                    findToken(receiveToken);
 
                 // PAY TOKEN BALANCE
                 if (tokenIn) {
@@ -375,6 +420,59 @@ export function useSwap() {
                     Number(payAmount) > 0
                 ) {
 
+                    // ---------- Launchpad (Uniswap v4) quote ----------
+                    if (findLaunched(payToken) || findLaunched(receiveToken)) {
+
+                        const route = v4Route(payToken, receiveToken);
+
+                        if (!route || !chain.launchpad) {
+                            setReceiveAmount("");
+                            setPrice("-");
+                            setMinimumReceived("-");
+                            setPriceImpact("-");
+                            return;
+                        }
+
+                        const v4 = getV4Router(provider, chain.launchpad.router);
+                        const amountIn = ethers.parseUnits(payAmount, tokenIn.decimals);
+                        const probe = amountIn >= 100n ? amountIn / 100n : amountIn;
+
+                        const [out, probeOut] = await Promise.all([
+                            v4.quote.staticCall(route.token.key, route.buy, amountIn),
+                            v4.quote.staticCall(route.token.key, route.buy, probe)
+                        ]);
+
+                        if (isStale()) return;
+
+                        const outBig = BigInt(out);
+                        const probeBig = BigInt(probeOut);
+
+                        setReceiveAmount(ethers.formatUnits(outBig, tokenOut.decimals));
+
+                        const inF = Number(ethers.formatUnits(amountIn, tokenIn.decimals));
+                        const outF = Number(ethers.formatUnits(outBig, tokenOut.decimals));
+                        if (inF > 0) {
+                            setPrice(`1 ${tokenLabel(payToken)} = ${(outF / inF).toFixed(6)} ${tokenLabel(receiveToken)}`);
+                        }
+
+                        setMinimumReceived(
+                            `${(outF * 0.995).toFixed(6)} ${tokenLabel(receiveToken)}`
+                        );
+
+                        if (probeBig > 0n && outBig > 0n) {
+                            const spot = Number(probeBig) / Number(probe);
+                            const exec = Number(outBig) / Number(amountIn);
+                            const impact = Math.max(0, (1 - exec / spot) * 100);
+                            setPriceImpact(
+                                impact < 0.01 ? "< 0.01%" : `${impact.toFixed(2)}%`
+                            );
+                        } else {
+                            setPriceImpact("-");
+                        }
+
+                        return;
+                    }
+
                     const router =
                         getRouter(
                             signer,
@@ -439,7 +537,7 @@ export function useSwap() {
                         );
 
                     setPrice(
-                        `1 ${payToken} = ${Number(unitPrice).toFixed(4)} ${receiveToken}`
+                        `1 ${tokenLabel(payToken)} = ${Number(unitPrice).toFixed(4)} ${tokenLabel(receiveToken)}`
                     );
 
                     const minRecv =
@@ -449,7 +547,7 @@ export function useSwap() {
                         ).toFixed(6);
 
                     setMinimumReceived(
-                        `${minRecv} ${receiveToken}`
+                        `${minRecv} ${tokenLabel(receiveToken)}`
                     );
 
                     setPriceImpact(
@@ -477,7 +575,8 @@ export function useSwap() {
             chain,
             payToken,
             receiveToken,
-            payAmount
+            payAmount,
+            launched
         ]
     );
 
@@ -530,14 +629,10 @@ export function useSwap() {
             setLoading(true);
 
             const tokenIn =
-                chain.tokens.find(
-                    t => t.symbol === payToken
-                );
+                findToken(payToken);
 
             const tokenOut =
-                chain.tokens.find(
-                    t => t.symbol === receiveToken
-                );
+                findToken(receiveToken);
 
             if (!tokenIn || !tokenOut) {
                 throw new Error(
@@ -590,6 +685,76 @@ export function useSwap() {
                     ? chain.wrappedNative
                     : tokenOut.address
             ];
+
+            // ---------- Launchpad (Uniswap v4) swap ----------
+            if (findLaunched(payToken) || findLaunched(receiveToken)) {
+
+                const route = v4Route(payToken, receiveToken);
+
+                if (!route || !chain.launchpad) {
+                    throw new Error(
+                        "Launchpad tokens can only be swapped against the native coin"
+                    );
+                }
+
+                const v4 = getV4Router(signer, chain.launchpad.router);
+
+                const quoted: bigint = BigInt(
+                    await v4.quote.staticCall(route.token.key, route.buy, amountIn)
+                );
+
+                // 0.5% slippage tolerance, same as the displayed minimum received
+                const minOut = (quoted * 995n) / 1000n;
+
+                let v4Tx;
+
+                if (route.buy) {
+                    v4Tx = await v4.buy(
+                        route.token.key,
+                        minOut,
+                        deadline,
+                        address,
+                        { value: amountIn }
+                    );
+                } else {
+                    const tokenContract = new ethers.Contract(
+                        route.token.address,
+                        [
+                            "function allowance(address owner, address spender) view returns (uint256)",
+                            "function approve(address spender, uint256 amount) returns (bool)"
+                        ],
+                        signer
+                    );
+
+                    const allowance = await tokenContract.allowance(
+                        address,
+                        chain.launchpad.router
+                    );
+
+                    if (allowance < amountIn) {
+                        const approveTx = await tokenContract.approve(
+                            chain.launchpad.router,
+                            amountIn
+                        );
+                        await approveTx.wait();
+                    }
+
+                    v4Tx = await v4.sell(
+                        route.token.key,
+                        amountIn,
+                        minOut,
+                        deadline,
+                        address
+                    );
+                }
+
+                setPayAmount("");
+                setReceiveAmount("");
+
+                await refreshBalances();
+
+                return v4Tx;
+            }
 
             let txResponse;
 

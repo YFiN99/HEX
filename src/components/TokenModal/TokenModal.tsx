@@ -18,6 +18,8 @@ import { CHAINS } from "../../config/chain";
 
 import { useWallet } from "../../context/WalletContext";
 
+import { fetchLaunchedTokens } from "../../service/launchpad";
+
 
 
 type Props = {
@@ -45,6 +47,13 @@ type TokenItem = {
     logo?: string;
 
     balance: string;
+
+    // launchpad tokens only
+    id?: string;
+
+    launched?: boolean;
+
+    official?: boolean;
 
 };
 
@@ -291,15 +300,37 @@ export default function TokenModal({
 
 
 
-                const erc20Tokens =
+                // Launchpad tokens (Uniswap v4 direct pools) are listed after the
+                // built-in tokens. They are permissionless, so they are always
+                // tagged and identified by address, never by symbol alone.
+                let launchedTokens: Awaited<ReturnType<typeof fetchLaunchedTokens>> = [];
 
-                    selectableTokens.filter(
+                if (chain!.launchpad) {
+                    try {
+                        launchedTokens = await fetchLaunchedTokens(provider!, chain!);
+                    } catch (e) {
+                        console.error("Launchpad token list error:", e);
+                    }
+                }
 
+                const launchMeta: Record<string, { id: string; launched: boolean; official: boolean }> = {};
+
+                for (const t of launchedTokens) {
+                    launchMeta[t.address.toLowerCase()] = { id: t.id, launched: true, official: t.official };
+                }
+
+                const erc20Tokens: any[] = [
+                    ...selectableTokens.filter(
                         token =>
-
                             token.address !== "native"
-
-                    );
+                    ),
+                    ...launchedTokens.map(t => ({
+                        symbol: t.symbol,
+                        name: t.name,
+                        address: t.address,
+                        decimals: t.decimals
+                    }))
+                ];
 
 
 
@@ -765,7 +796,12 @@ export default function TokenModal({
 
 
 
-                    setTokens(list);
+                    setTokens(
+                        list.map(item => ({
+                            ...item,
+                            ...(launchMeta[item.address.toLowerCase()] ?? { id: item.symbol })
+                        }))
+                    );
 
 
 
@@ -1097,7 +1133,7 @@ export default function TokenModal({
 
                                     onSelect(
 
-                                        token.symbol
+                                        token.id ?? token.symbol
 
                                     );
 
@@ -1200,6 +1236,12 @@ export default function TokenModal({
                                             }
 
                                         </small>
+
+                                        {token.launched && (
+                                            <small style={{ display: 'block', color: '#14c8ff' }}>
+                                                {token.official ? "✓ Official" : "Launchpad"}
+                                            </small>
+                                        )}
 
 
 
