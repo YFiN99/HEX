@@ -53,7 +53,7 @@ function Logo({ t }: { t: LaunchedToken }) {
 
 export default function ExplorePage() {
 
-    const { signer, chainId } = useWallet();
+    const { signer, chainId, switchChain } = useWallet();
     const { navigate } = useNavigation();
 
     const chain = useMemo(
@@ -144,6 +144,15 @@ export default function ExplorePage() {
                             ? `Available on: ${supported.join(", ")}.`
                             : "Launchpad is not live on any network yet."}
                     </p>
+                    {CHAINS.filter(c => c.launchpad).map(c => (
+                        <button
+                            key={c.key}
+                            className="explore-link"
+                            onClick={() => { void switchChain(c); }}
+                        >
+                            View markets on {c.chainName}
+                        </button>
+                    ))}
                 </div>
             </div>
         );

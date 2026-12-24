@@ -27,6 +27,7 @@ export default function Header() {
                 />
 
                 <span className="headerTitle">
+                    HEX
                 </span>
 
             </div>

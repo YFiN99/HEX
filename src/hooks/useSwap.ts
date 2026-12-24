@@ -189,7 +189,11 @@ export function useSwap() {
 
         async function warmReserves() {
 
-            if (!signer?.provider || !chain) return;
+            if (!chain) return;
+            // Read-only: reserves (and the local price estimate) work
+            // without a wallet via the chain's public RPC.
+            const readProvider =
+                signer?.provider ?? new ethers.JsonRpcProvider(chain.rpcUrl);
 
             const tokenIn =
                 findToken(payToken);
@@ -217,7 +221,7 @@ export function useSwap() {
                         "function token0() view returns (address)",
                         "function getReserves() view returns (uint112 reserve0, uint112 reserve1, uint32 lastUpdatedAt)"
                     ],
-                    signer.provider
+                    readProvider
                 );
 
                 const [pairToken0, reserves] = await Promise.all([
