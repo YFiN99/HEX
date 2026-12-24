@@ -16,7 +16,7 @@ import { CHAINS } from "../../config/chain";
 
 export default function SwapCard() {
 
-    const { chainId } = useWallet();
+    const { chainId, connected, connect } = useWallet();
 
     // Tidak fallback ke CHAINS[0]. Kalau user belum connect/pilih chain,
     // chainId = 0 dan chain akan bernilai undefined -> UI di-disable
@@ -219,6 +219,20 @@ export default function SwapCard() {
 
     return (
         <div className="swap-wrapper">
+            <div className="swap-hero">
+                <h1>HEX — the DEX that audits before you trade</h1>
+                <p>
+                    Multi-chain AMM swaps and liquidity, a token launchpad
+                    (live on LitVM testnet), and Smart Radar AI token audits
+                    (beta) — in one interface. Browse read-only, connect a
+                    wallet only to transact.
+                </p>
+                <div className="swap-hero-links">
+                    <a href="https://github.com/YFiN99/HEX" target="_blank" rel="noopener noreferrer">GitHub</a>
+                    <a href="https://t.me/HEX_AMM" target="_blank" rel="noopener noreferrer">Telegram</a>
+                    <a href="https://x.com/HEX_AG" target="_blank" rel="noopener noreferrer">X</a>
+                </div>
+            </div>
             <div className="swap-card">
                 <div className="swap-header">
                     <h2>
@@ -238,7 +252,7 @@ export default function SwapCard() {
                     title="You Pay"
                     token={payToken}
                     amount={payAmount}
-                    balance={payBalance}
+                    balance={connected ? payBalance : "—"}
                     onAmountChange={setPayAmount}
                     onTokenClick={openPay}
                 />
@@ -254,7 +268,8 @@ export default function SwapCard() {
                     title="You Receive"
                     token={receiveToken}
                     amount={receiveAmount}
-                    balance={receiveBalance}
+                    balance={connected ? receiveBalance : "—"}
+                    hideMax
                     onAmountChange={setReceiveAmount}
                     onTokenClick={openReceive}
                 />
@@ -282,12 +297,16 @@ export default function SwapCard() {
                     loading={loading}
                     loadingText="Swapping..."
                     text={
-                        noChainSelected
-                            ? "Select Network"
+                        !connected
+                            ? "Connect Wallet"
                             : "Swap"
                     }
-                    disabled={noChainSelected}
-                    onClick={handleSwap}
+                    disabled={false}
+                    onClick={
+                        !connected
+                            ? () => { void connect(); }
+                            : handleSwap
+                    }
                 />
             </div>
 

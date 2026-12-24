@@ -920,7 +920,8 @@ export default function AddLiquidityCard() {
           await addLiquidityETH(
             erc20Info.address,
             erc20Amount,
-            nativeAmount
+            nativeAmount,
+            slippage
           );
       } else {
         await approve(
@@ -938,7 +939,8 @@ export default function AddLiquidityCard() {
             tokenInfoA.address,
             tokenInfoB.address,
             amountABig,
-            amountBBig
+            amountBBig,
+            slippage
           );
       }
 

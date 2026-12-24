@@ -13,6 +13,7 @@ type Props = {
     onAmountChange?: (value: string) => void;
     onTokenClick?: () => void;
     onMax?: () => void;
+    hideMax?: boolean;
 };
 
 export default function TokenInput({
@@ -23,7 +24,8 @@ export default function TokenInput({
 
     onAmountChange,
     onTokenClick,
-    onMax
+    onMax,
+    hideMax
 
 }: Props) {
 
@@ -83,12 +85,14 @@ export default function TokenInput({
                     ▼
                 </button>
 
-                <button
-                    className="maxButton"
-                    onClick={onMax}
-                >
-                    MAX
-                </button>
+                {!hideMax && (
+                    <button
+                        className="maxButton"
+                        onClick={onMax}
+                    >
+                        MAX
+                    </button>
+                )}
             </div>
         </div>
     );

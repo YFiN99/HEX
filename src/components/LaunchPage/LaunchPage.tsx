@@ -74,7 +74,7 @@ async function makeThumbnail(file: File): Promise<string> {
 
 export default function LaunchPage() {
 
-    const { signer, address, chainId } = useWallet();
+    const { signer, address, chainId, switchChain } = useWallet();
     const { navigate } = useNavigation();
 
     const chain = useMemo(
@@ -278,6 +278,20 @@ export default function LaunchPage() {
                         {chain.chainName} does not have the launchpad.
                         {supported.length > 0 && <> Available on: {supported.join(", ")}.</>}
                     </p>
+                    {CHAINS.filter(c => c.launchpad).map(c => (
+                        <button
+                            key={c.key}
+                            onClick={() => { void switchChain(c); }}
+                            style={{
+                                marginTop: "10px", padding: "12px 22px",
+                                border: "none", borderRadius: "12px",
+                                background: "#14C8FF", color: "#000",
+                                fontWeight: 700, cursor: "pointer"
+                            }}
+                        >
+                            Switch to {c.chainName}
+                        </button>
+                    ))}
                 </div>
             </div>
         );

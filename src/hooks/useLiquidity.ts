@@ -2,6 +2,8 @@ import { Contract, ethers } from "ethers";
 
 import { useWallet } from "../context/WalletContext";
 import { CHAINS } from "../config/chain";
+import { DEFAULT_SLIPPAGE } from "../config/constants";
+import { sendWithBuilderCode } from "../utils/builderCode";
 
 import EasySwapRouter from "../abi/HexSwapRouter.json";
 import EasySwapPair from "../abi/HexSwapPair.json";
@@ -34,6 +36,17 @@ export function useLiquidity() {
         }
 
         return chain;
+    }
+
+    // Minimum amount enforced on-chain: desired/expected amount minus the
+    // slippage tolerance (percent, e.g. 0.5). Clamped to a sane range.
+    function minWithSlippage(
+        amount: bigint,
+        slippagePercent: number = DEFAULT_SLIPPAGE
+    ): bigint {
+        const pct = Math.min(Math.max(slippagePercent || 0, 0), 50);
+        const keepBps = 10_000n - BigInt(Math.round(pct * 100));
+        return (amount * keepBps) / 10_000n;
     }
 
     //------------------------------------------------
@@ -142,7 +155,8 @@ export function useLiquidity() {
     async function addLiquidityETH(
         token: string,
         tokenAmount: bigint,
-        nativeAmount: bigint
+        nativeAmount: bigint,
+        slippagePercent: number = DEFAULT_SLIPPAGE
     ) {
 
         if (!provider) {
@@ -175,24 +189,19 @@ export function useLiquidity() {
             Number(block.timestamp) + 1800;
 
         const tx =
-            await router.addLiquidityETH(
-
-                token,
-
-                tokenAmount,
-
-                0,
-
-                0,
-
-                address,
-
-                deadline,
-
-                {
-                    value: nativeAmount
-                }
-
+            await sendWithBuilderCode(
+                router,
+                "addLiquidityETH",
+                [
+                    token,
+                    tokenAmount,
+                    minWithSlippage(tokenAmount, slippagePercent),
+                    minWithSlippage(nativeAmount, slippagePercent),
+                    address,
+                    deadline
+                ],
+                { value: nativeAmount },
+                getChain().chainId
             );
 
         return await tx.wait();
@@ -206,7 +215,8 @@ export function useLiquidity() {
         tokenA: string,
         tokenB: string,
         amountA: bigint,
-        amountB: bigint
+        amountB: bigint,
+        slippagePercent: number = DEFAULT_SLIPPAGE
     ) {
 
         if (!provider) {
@@ -239,24 +249,21 @@ export function useLiquidity() {
             Number(block.timestamp) + 1800;
 
         const tx =
-            await router.addLiquidity(
-
-                tokenA,
-
-                tokenB,
-
-                amountA,
-
-                amountB,
-
-                0,
-
-                0,
-
-                address,
-
-                deadline
-
+            await sendWithBuilderCode(
+                router,
+                "addLiquidity",
+                [
+                    tokenA,
+                    tokenB,
+                    amountA,
+                    amountB,
+                    minWithSlippage(amountA, slippagePercent),
+                    minWithSlippage(amountB, slippagePercent),
+                    address,
+                    deadline
+                ],
+                undefined,
+                getChain().chainId
             );
 
         return await tx.wait();
@@ -414,24 +421,48 @@ export function useLiquidity() {
             Number(block.timestamp) + 1800;
 
         //------------------------------------------------
+        // EXPECTED AMOUNTS -> MINIMUMS
+        //
+        // Expected share = reserves * liquidity / totalSupply,
+        // read fresh from the pair; enforce it minus slippage
+        // instead of accepting any amount.
+        //------------------------------------------------
+
+        const [pairToken0, reserves, totalSupply] = await Promise.all([
+            lpContract.token0(),
+            lpContract.getReserves(),
+            lpContract.totalSupply()
+        ]);
+
+        if (totalSupply <= 0n) {
+            throw new Error("Pair has no liquidity");
+        }
+
+        const expected0 = (BigInt(reserves[0]) * liquidity) / totalSupply;
+        const expected1 = (BigInt(reserves[1]) * liquidity) / totalSupply;
+        const tokenIsToken0 =
+            String(pairToken0).toLowerCase() === token.toLowerCase();
+        const expectedToken = tokenIsToken0 ? expected0 : expected1;
+        const expectedNative = tokenIsToken0 ? expected1 : expected0;
+
+        //------------------------------------------------
         // REMOVE LIQUIDITY
         //------------------------------------------------
 
         const tx =
-            await router.removeLiquidityETH(
-
-                token,
-
-                liquidity,
-
-                0,
-
-                0,
-
-                address,
-
-                deadline
-
+            await sendWithBuilderCode(
+                router,
+                "removeLiquidityETH",
+                [
+                    token,
+                    liquidity,
+                    minWithSlippage(expectedToken),
+                    minWithSlippage(expectedNative),
+                    address,
+                    deadline
+                ],
+                undefined,
+                chain.chainId
             );
 
         //------------------------------------------------

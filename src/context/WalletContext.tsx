@@ -59,8 +59,14 @@ export function WalletProvider({
     const [balance, setBalance] =
         useState("");
 
+    // Read-only default: Base. Data pages render against this chain
+    // via public RPC before any wallet is connected; a wallet is
+    // only required to sign transactions.
     const [chainId, setChainId] =
-        useState(0);
+        useState(8453);
+
+    const [walletNotice, setWalletNotice] =
+        useState(false);
 
     // =====================================================
     // REFRESH
@@ -88,7 +94,12 @@ export function WalletProvider({
                 accounts.length === 0
             ) {
 
-                disconnect();
+                // No connected account: stay in read-only mode and
+                // keep the currently viewed chain.
+                setProvider(null);
+                setSigner(null);
+                setAddress("");
+                setBalance("");
 
                 return;
             }
@@ -148,9 +159,7 @@ export function WalletProvider({
 
         if (!window.ethereum) {
 
-            alert(
-                "MetaMask not found"
-            );
+            setWalletNotice(true);
 
             return;
         }
@@ -183,11 +192,12 @@ export function WalletProvider({
         chain: Chain
     ) {
 
-        if (!window.ethereum) {
+        if (!window.ethereum || !address) {
 
-            alert(
-                "MetaMask not found"
-            );
+            // Read-only browsing: switching the viewed chain must
+            // not require a wallet. The wallet is only asked to
+            // switch when an account is actually connected.
+            setChainId(chain.chainId);
 
             return;
         }
@@ -366,7 +376,7 @@ export function WalletProvider({
 
         setBalance("");
 
-        setChainId(0);
+        setChainId(8453);
 
     }
 
@@ -452,6 +462,63 @@ export function WalletProvider({
         >
 
             {children}
+
+            {walletNotice && (
+                <div
+                    role="dialog"
+                    aria-modal="true"
+                    aria-label="Wallet not found"
+                    style={{
+                        position: "fixed", inset: 0, zIndex: 9999,
+                        background: "rgba(0,0,0,0.7)",
+                        display: "flex", alignItems: "center",
+                        justifyContent: "center", padding: 16
+                    }}
+                    onClick={() => setWalletNotice(false)}
+                >
+                    <div
+                        style={{
+                            background: "#0b1220", color: "#e6f4ff",
+                            border: "1px solid rgba(20,200,255,0.45)",
+                            borderRadius: 16, padding: 24,
+                            maxWidth: 380, textAlign: "center"
+                        }}
+                        onClick={(e) => e.stopPropagation()}
+                    >
+                        <h3 style={{ marginTop: 0 }}>No wallet found</h3>
+                        <p style={{ opacity: 0.85, lineHeight: 1.5 }}>
+                            Install MetaMask to swap or launch tokens.
+                            You can keep browsing markets, pools and the
+                            launchpad in read-only mode without a wallet.
+                        </p>
+                        <a
+                            href="https://metamask.io/download/"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            style={{
+                                display: "inline-block", margin: "8px 6px",
+                                padding: "12px 20px", borderRadius: 12,
+                                background: "#14C8FF", color: "#000",
+                                fontWeight: 700, textDecoration: "none"
+                            }}
+                        >
+                            Install MetaMask
+                        </a>
+                        <button
+                            onClick={() => setWalletNotice(false)}
+                            style={{
+                                margin: "8px 6px", padding: "12px 20px",
+                                borderRadius: 12, cursor: "pointer",
+                                background: "transparent", color: "#e6f4ff",
+                                border: "1px solid rgba(255,255,255,0.35)",
+                                fontWeight: 600
+                            }}
+                        >
+                            Continue read-only
+                        </button>
+                    </div>
+                </div>
+            )}
 
         </WalletContext.Provider>
 
