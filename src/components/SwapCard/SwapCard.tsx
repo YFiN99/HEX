@@ -219,15 +219,6 @@ export default function SwapCard() {
 
     return (
         <div className="swap-wrapper">
-            <div className="swap-hero">
-                <h1>HEX — the DEX that audits before you trade</h1>
-                <p>
-                    Multi-chain AMM swaps and liquidity, a token launchpad
-                    (live on LitVM testnet), and Smart Radar AI token audits
-                    (beta) — in one interface. Browse read-only, connect a
-                    wallet only to transact.
-                </p>
-            </div>
             <div className="swap-card">
                 <div className="swap-header">
                     <h2>
