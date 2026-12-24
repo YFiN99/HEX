@@ -2,7 +2,7 @@
     background: #171717;
     border: 1px solid #262626;
     border-radius: 20px;
-    padding: 10px 14px;
+    padding: 12px 14px;
     transition: .25s;
 }
 
@@ -14,20 +14,27 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
-    color: #8c8c8c;
+    color: #a7b4c4;
     margin-bottom: 6px;
     font-size: 13px;
 }
 
+.tokenRow {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
 .tokenAmount {
-    width: 100%;
+    flex: 1;
+    min-width: 0;
     background: none;
     border: none;
     outline: none;
     color: white;
     font-size: 28px;
     font-weight: 700;
-    margin-bottom: 6px;
+    margin-bottom: 0;
 }
 
 /* Hilangin spinner panah atas-bawah bawaan input type=number */
@@ -40,12 +47,6 @@
 .tokenAmount[type="number"] {
     -moz-appearance: textfield;
     appearance: textfield;
-}
-
-.tokenBottom {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
 }
 
 .selectToken {
@@ -96,7 +97,6 @@
     }
     .tokenAmount {
         font-size: 24px;
-        margin-bottom: 5px;
     }
     .selectToken {
         padding: 7px 12px;

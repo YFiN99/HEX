@@ -51,6 +51,7 @@ export default function TokenInput({
                 </small>
             </div>
 
+            <div className="tokenRow">
             <input
                 type="number"
                 inputMode="decimal"
@@ -64,7 +65,6 @@ export default function TokenInput({
                 }
             />
 
-            <div className="tokenBottom">
                 <button
                     className="selectToken"
                     onClick={onTokenClick}

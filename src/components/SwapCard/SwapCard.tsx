@@ -227,11 +227,6 @@ export default function SwapCard() {
                     (beta) — in one interface. Browse read-only, connect a
                     wallet only to transact.
                 </p>
-                <div className="swap-hero-links">
-                    <a href="https://github.com/YFiN99/HEX" target="_blank" rel="noopener noreferrer">GitHub</a>
-                    <a href="https://t.me/HEX_AMM" target="_blank" rel="noopener noreferrer">Telegram</a>
-                    <a href="https://x.com/HEX_AG" target="_blank" rel="noopener noreferrer">X</a>
-                </div>
             </div>
             <div className="swap-card">
                 <div className="swap-header">
@@ -311,6 +306,16 @@ export default function SwapCard() {
             </div>
 
             <div className="swap-social">
+                <a
+                    href="https://github.com/YFiN99/HEX"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label="GitHub"
+                    className="swap-social-link"
+                >
+                    <span>GitHub</span>
+                </a>
+
                 <a
                     href="https://t.me/HEX_AMM"
                     target="_blank"

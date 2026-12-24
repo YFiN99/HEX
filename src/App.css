@@ -65,6 +65,11 @@ body {
   display: flex;
   justify-content: center;
   align-items: center;
+  position: relative;
+  z-index: 1;
+}
+@media (max-width: 900px) {
+  .page { align-items: flex-start; padding-bottom: 104px; }
 }
 .comingSoon {
   width: min(760px, 95vw);
@@ -181,13 +186,8 @@ body {
 
   pointer-events: none; /* jangan halangi klik apa pun di baliknya */
 
-  border: 6px solid rgba(20, 200, 255, 0.9);
+  border: none;
 
-  box-shadow:
-    inset 0 0 12px rgba(20, 200, 255, 0.35),
-    inset 0 0 24px rgba(20, 200, 255, 0.15),
-    0 0 10px rgba(20, 200, 255, 0.35),
-    0 0 20px rgba(20, 200, 255, 0.18);
 
   animation: app-glow-pulse 3.2s ease-in-out infinite;
 }
