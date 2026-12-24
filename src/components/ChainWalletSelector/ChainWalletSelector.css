@@ -74,6 +74,14 @@
 .chainName {
     font-size: 13px;
     font-weight: 600;
+    white-space: nowrap;
+}
+
+.chainNameShort {
+    display: none;
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
 }
 
 .walletAddress {
@@ -767,6 +775,27 @@
 
     .chainName {
         display: none;
+    }
+
+    .chainNameShort {
+        display: inline;
+    }
+
+    .chainWalletSelector {
+        gap: 6px;
+    }
+
+    .chainSelectorButton,
+    .walletSelectorButton {
+        height: 38px;
+        padding: 0 10px;
+        gap: 6px;
+        border-width: 2px;
+    }
+
+    .walletAddress {
+        font-size: 12px;
+        white-space: nowrap;
     }
 
 }

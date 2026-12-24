@@ -131,6 +131,14 @@ export default function ChainWalletSelector() {
                         }
                     </span>
 
+                    <span className="chainNameShort">
+                        {
+                            currentChain
+                                ? currentChain.chainName.split(" ")[0]
+                                : "Network"
+                        }
+                    </span>
+
                     <span className="selectorArrow">
                         ▼
                     </span>
@@ -194,10 +202,6 @@ export default function ChainWalletSelector() {
                     </div>
                 )}
 
-            </div>
-
-            <div className="selectorPlus">
-                +
             </div>
 
             {/* =================================================

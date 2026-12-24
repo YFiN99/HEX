@@ -30,7 +30,7 @@
     display: flex;
     align-items: center;
 
-    gap: 10px;
+    gap: 6px;
 
     flex-shrink: 0;
     min-width: 0;
@@ -47,11 +47,8 @@
 ========================================================= */
 
 .headerLogo {
-    width: 150px;
-    height: 60px;
-
-    min-width: 150px;
-    min-height: 60px;
+    width: auto;
+    height: 44px;
 
     display: block;
 
@@ -125,9 +122,9 @@
 .menuButton {
     background: none;
 
-    border: 3px solid rgba(20, 200, 255, 0.95);
+    border: 1.5px solid rgba(20, 200, 255, 0.55);
 
-    color: #8a8a8a;
+    color: #c9d6e4;
 
     cursor: pointer;
 
@@ -248,11 +245,8 @@
     /* LOGO MOBILE */
 
     .headerLogo {
-        width: 100px;
-        height: 50px;
-
-        min-width: 100px;
-        min-height: 50px;
+        width: auto;
+        height: 36px;
 
         display: block;
 
@@ -324,11 +318,8 @@
 
 
     .headerLogo {
-        width: 90px;
-        height: 48px;
-
-        min-width: 90px;
-        min-height: 48px;
+        width: auto;
+        height: 34px;
 
         object-fit: contain;
         object-position: center;
@@ -359,11 +350,8 @@
 
 
     .headerLogo {
-        width: 80px;
-        height: 44px;
-
-        min-width: 80px;
-        min-height: 44px;
+        width: auto;
+        height: 32px;
     }
 
 
