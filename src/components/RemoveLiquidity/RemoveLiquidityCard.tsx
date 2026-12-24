@@ -18,6 +18,14 @@ import {
     CHAINS
 } from "../../config/chain";
 
+import {
+    sendWithBuilderCode
+} from "../../utils/builderCode";
+
+import {
+    DEFAULT_SLIPPAGE
+} from "../../config/constants";
+
 
 // ============================================================
 // PAIR ABI
@@ -1205,17 +1213,21 @@ export default function RemoveLiquidityCard() {
             // =================================================
             // MINIMUM AMOUNTS
             //
-            // 0 = universal compatibility.
-            //
-            // The displayed amounts are informational and the
-            // router performs the actual transfer.
+            // Expected amounts (amount0/amount1, from reserves *
+            // removingLP / totalSupply) minus the default
+            // slippage tolerance, enforced on-chain instead of
+            // accepting any amount.
             // =================================================
 
+            const keepBps =
+                10_000n -
+                BigInt(Math.round(DEFAULT_SLIPPAGE * 100));
+
             const amount0Min =
-                0n;
+                (amount0 * keepBps) / 10_000n;
 
             const amount1Min =
-                0n;
+                (amount1 * keepBps) / 10_000n;
 
 
             // =================================================
@@ -1286,20 +1298,19 @@ export default function RemoveLiquidityCard() {
 
 
                 tx =
-                    await router.removeLiquidityETH(
-
-                        tokenAddress,
-
-                        removingLP,
-
-                        tokenAmountMin,
-
-                        nativeAmountMin,
-
-                        address,
-
-                        deadline
-
+                    await sendWithBuilderCode(
+                        router,
+                        "removeLiquidityETH",
+                        [
+                            tokenAddress,
+                            removingLP,
+                            tokenAmountMin,
+                            nativeAmountMin,
+                            address,
+                            deadline
+                        ],
+                        undefined,
+                        chain.chainId
                     );
 
             }
@@ -1311,22 +1322,20 @@ export default function RemoveLiquidityCard() {
             else {
 
                 tx =
-                    await router.removeLiquidity(
-
-                        token0.address,
-
-                        token1.address,
-
-                        removingLP,
-
-                        amount0Min,
-
-                        amount1Min,
-
-                        address,
-
-                        deadline
-
+                    await sendWithBuilderCode(
+                        router,
+                        "removeLiquidity",
+                        [
+                            token0.address,
+                            token1.address,
+                            removingLP,
+                            amount0Min,
+                            amount1Min,
+                            address,
+                            deadline
+                        ],
+                        undefined,
+                        chain.chainId
                     );
 
             }

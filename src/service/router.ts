@@ -1,8 +1,9 @@
 import { Contract } from "ethers";
 import HexSwapRouter from "../abi/HexSwapRouter.json";
-import { BUILDER_CODE } from "../config/constants";
+import { sendWithBuilderCode } from "../utils/builderCode";
 
-export function getRouter(signerOrProvider, routerAddress) {
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export function getRouter(signerOrProvider: any, routerAddress: string) {
     return new Contract(
         routerAddress,
         HexSwapRouter,
@@ -10,63 +11,69 @@ export function getRouter(signerOrProvider, routerAddress) {
     );
 }
 
-export async function getAmountsOut(router, amountIn, path) {
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export async function getAmountsOut(router: any, amountIn: bigint, path: string[]) {
     return router.getAmountsOut(amountIn, path);
 }
 
 export async function swapExactETHForTokens(
-    router,
-    amountOutMin,
-    path,
-    to,
-    deadline,
-    value
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    router: any,
+    amountOutMin: bigint,
+    path: string[],
+    to: string,
+    deadline: number,
+    value: bigint,
+    chainId?: number
 ) {
-    // Builder Code tetap terintegrasi dan dikirim melalui router kontrak
-    const tx = await router.swapExactETHForTokens(
-        amountOutMin,
-        path,
-        to,
-        deadline,
-        { value }
+    // On Base this appends the ERC-8021 Builder Code suffix (bc_dmc1e6pe)
+    // to the calldata; on other chains it sends the plain call.
+    const tx = await sendWithBuilderCode(
+        router,
+        "swapExactETHForTokens",
+        [amountOutMin, path, to, deadline],
+        { value },
+        chainId
     );
     return tx.wait();
 }
 
 export async function swapExactTokensForETH(
-    router,
-    amountIn,
-    amountOutMin,
-    path,
-    to,
-    deadline
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    router: any,
+    amountIn: bigint,
+    amountOutMin: bigint,
+    path: string[],
+    to: string,
+    deadline: number,
+    chainId?: number
 ) {
-    // Builder Code tetap terintegrasi
-    const tx = await router.swapExactTokensForETH(
-        amountIn,
-        amountOutMin,
-        path,
-        to,
-        deadline
+    const tx = await sendWithBuilderCode(
+        router,
+        "swapExactTokensForETH",
+        [amountIn, amountOutMin, path, to, deadline],
+        undefined,
+        chainId
     );
     return tx.wait();
 }
 
 export async function swapExactTokensForTokens(
-    router,
-    amountIn,
-    amountOutMin,
-    path,
-    to,
-    deadline
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    router: any,
+    amountIn: bigint,
+    amountOutMin: bigint,
+    path: string[],
+    to: string,
+    deadline: number,
+    chainId?: number
 ) {
-    // Builder Code tetap terintegrasi
-    const tx = await router.swapExactTokensForTokens(
-        amountIn,
-        amountOutMin,
-        path,
-        to,
-        deadline
+    const tx = await sendWithBuilderCode(
+        router,
+        "swapExactTokensForTokens",
+        [amountIn, amountOutMin, path, to, deadline],
+        undefined,
+        chainId
     );
     return tx.wait();
 }

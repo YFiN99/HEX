@@ -10,6 +10,7 @@ import {
     getV4Router,
     type LaunchedToken
 } from "../service/launchpad";
+import { DEFAULT_SLIPPAGE } from "../config/constants";
 import {
     getRouter,
     swapExactETHForTokens,
@@ -125,6 +126,21 @@ export function useSwap() {
             reserveIn * 10_000n + amountInAfterFee;
 
         return numerator / denominator;
+    }
+
+    // Minimum output enforced on-chain: quote minus the slippage tolerance
+    // shown in the UI (DEFAULT_SLIPPAGE = 0.5%).
+    function minOutWithSlippage(quoted: bigint): bigint {
+        const keepBps = 10_000n - BigInt(Math.round(DEFAULT_SLIPPAGE * 100));
+        return (quoted * keepBps) / 10_000n;
+    }
+
+    // Price impact of the execution rate vs the spot (reserve) rate.
+    // Includes the 0.30% pool fee, same basis as the v4 probe estimate.
+    function priceImpactLabel(spotRate: number, execRate: number): string {
+        if (!(spotRate > 0) || !(execRate > 0)) return "-";
+        const impact = Math.max(0, (1 - execRate / spotRate) * 100);
+        return impact < 0.01 ? "< 0.01%" : `${impact.toFixed(2)}%`;
     }
 
     // =====================================================
@@ -280,11 +296,19 @@ export function useSwap() {
                 `1 ${tokenLabel(payToken)} = ${Number(ethers.formatUnits(unitOut, tokenOut.decimals)).toFixed(4)} ${tokenLabel(receiveToken)}`
             );
 
-            const minRecv =
-                (Number(ethers.formatUnits(estimatedOut, tokenOut.decimals)) * 0.995).toFixed(6);
+            const minRecv = Number(
+                ethers.formatUnits(minOutWithSlippage(estimatedOut), tokenOut.decimals)
+            ).toFixed(6);
 
             setMinimumReceived(`${minRecv} ${tokenLabel(receiveToken)}`);
-            setPriceImpact("< 0.01%");
+
+            const spotRate =
+                Number(ethers.formatUnits(reserveOut, tokenOut.decimals)) /
+                Number(ethers.formatUnits(reserveIn, tokenIn.decimals));
+            const execRate =
+                Number(ethers.formatUnits(estimatedOut, tokenOut.decimals)) /
+                Number(ethers.formatUnits(amountInParsed, tokenIn.decimals));
+            setPriceImpact(priceImpactLabel(spotRate, execRate));
 
         } catch {
             // ignore
@@ -540,19 +564,29 @@ export function useSwap() {
                         `1 ${tokenLabel(payToken)} = ${Number(unitPrice).toFixed(4)} ${tokenLabel(receiveToken)}`
                     );
 
-                    const minRecv =
-                        (
-                            Number(formattedOut) *
-                            0.995
-                        ).toFixed(6);
+                    const minRecv = Number(
+                        ethers.formatUnits(
+                            minOutWithSlippage(BigInt(amountOutParsed)),
+                            tokenOut.decimals
+                        )
+                    ).toFixed(6);
 
                     setMinimumReceived(
                         `${minRecv} ${tokenLabel(receiveToken)}`
                     );
 
-                    setPriceImpact(
-                        "< 0.01%"
-                    );
+                    // Spot rate from cached reserves when available;
+                    // otherwise fall back to the 1-unit quote as the
+                    // reference rate (same probe idea as the v4 path).
+                    const execRate =
+                        Number(formattedOut) /
+                        Number(ethers.formatUnits(amountInParsed, tokenIn.decimals));
+                    const cached = reservesRef.current;
+                    const spotRate = cached
+                        ? Number(ethers.formatUnits(cached.reserveOut, tokenOut.decimals)) /
+                          Number(ethers.formatUnits(cached.reserveIn, tokenIn.decimals))
+                        : Number(unitPrice);
+                    setPriceImpact(priceImpactLabel(spotRate, execRate));
 
                 } else {
 
@@ -703,8 +737,8 @@ export function useSwap() {
                     await v4.quote.staticCall(route.token.key, route.buy, amountIn)
                 );
 
-                // 0.5% slippage tolerance, same as the displayed minimum received
-                const minOut = (quoted * 995n) / 1000n;
+                // Slippage tolerance, same as the displayed minimum received
+                const minOut = minOutWithSlippage(quoted);
 
                 let v4Tx;
 
@@ -756,6 +790,15 @@ export function useSwap() {
                 return v4Tx;
             }
 
+            // Fresh quote right before execution; enforce the displayed
+            // slippage tolerance on-chain instead of accepting any output.
+            const quotedAmounts = await router.getAmountsOut(amountIn, path);
+            const quotedOut = BigInt(quotedAmounts[quotedAmounts.length - 1]);
+            if (quotedOut <= 0n) {
+                throw new Error("No liquidity / quote is zero for this pair");
+            }
+            const amountOutMin = minOutWithSlippage(quotedOut);
+
             let txResponse;
 
             if (
@@ -764,11 +807,12 @@ export function useSwap() {
                 txResponse =
                     await swapExactETHForTokens(
                         router,
-                        0n,
+                        amountOutMin,
                         path,
                         address,
                         deadline,
-                        amountIn
+                        amountIn,
+                        chain.chainId
                     );
             } else {
 
@@ -807,20 +851,22 @@ export function useSwap() {
                         await swapExactTokensForETH(
                             router,
                             amountIn,
-                            0n,
+                            amountOutMin,
                             path,
                             address,
-                            deadline
+                            deadline,
+                            chain.chainId
                         );
                 } else {
                     txResponse =
                         await swapExactTokensForTokens(
                             router,
                             amountIn,
-                            0n,
+                            amountOutMin,
                             path,
                             address,
-                            deadline
+                            deadline,
+                            chain.chainId
                         );
                 }
             }
